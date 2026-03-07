@@ -1,0 +1,6 @@
+flask
+flask-cors
+supabase
+groq
+python-dotenv
+gunicorn
