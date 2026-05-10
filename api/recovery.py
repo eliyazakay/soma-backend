@@ -1,7 +1,7 @@
 import os
 import json
 from flask import Flask, request, jsonify
-from flask_cors import CORS # ייבוא אחד מספיק
+from flask_cors import CORS
 from supabase import create_client, Client
 from groq import Groq
 from dotenv import load_dotenv
@@ -9,18 +9,23 @@ from dotenv import load_dotenv
 # טעינת הגדרות
 load_dotenv()
 
-# מילון תמונות קבוע
 EXERCISE_IMAGES = {
-    "Cobra Stretch": "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=400",
-    "Child's Pose": "https://images.unsplash.com/photo-1510894347713-fc3ed6fdf539?q=80&w=400",
-    "Downward-Facing Dog": "https://images.unsplash.com/photo-1506126613408-eca07ce68773?q=80&w=400",
-    "Seated Forward Fold": "https://images.unsplash.com/photo-1518310352947-78ff9c3d0998?q=80&w=400",
-    "Hamstring Stretch": "https://images.unsplash.com/photo-1599447421416-3414500d18a5?q=80&w=400"
+    "Child's Pose":        "child-pose.png",
+    "Cobra Stretch":       "cobra-stretch.png",
+    "Downward-Facing Dog": "downward-facing-dog.png",
+    "Seated Forward Fold": "seated-forward-fold.png",
+    "Hamstring Stretch":   "hamstring-stretch.png",
+    "Hip Flexor Stretch":  "hip-flexor-stretch.png",
+    "Cat-Cow Stretch":     "cat-cow-stretch.png",
+    "Neck Stretch":        "neck-stretch.png",
+    "Pigeon Pose":         "pigeon-pose.png",
+    "Quad Stretch":        "quad-stretch.png",
+    "Shoulder Stretch":    "shoulder-stretch.png",
+    "Spinal Twist":        "spinal-twist.png",
 }
 
 app = Flask(__name__)
-# עדכון ה-CORS לגישה מלאה מכל מקור (Vercel, Localhost וכו')
-CORS(app, resources={r"/*": {"origins": "*"}}) 
+CORS(app, resources={r"/*": {"origins": "*"}})
 
 # אתחול שירותים
 supabase: Client = create_client(os.environ.get("SUPABASE_URL"), os.environ.get("SUPABASE_KEY"))
@@ -49,26 +54,26 @@ def recovery():
             ],
             model="llama-3.3-70b-versatile",
         )
-        
+
         ai_plan_text = response.choices[0].message.content.strip()
-        
+
         # ניקוי פורמט ה-Markdown אם ה-AI הוסיף אותו בטעות
         if ai_plan_text.startswith("```"):
             ai_plan_text = ai_plan_text.split("```")[1]
             if ai_plan_text.startswith("json"):
                 ai_plan_text = ai_plan_text[4:]
-        
+
         ai_plan_json = json.loads(ai_plan_text)
 
         # לוגיקת הצמדת התמונות
         for exercise in ai_plan_json:
             name_from_ai = exercise.get('name', '').lower()
-            exercise['image_url'] = "https://images.unsplash.com/photo-1552196564-97c11f78235e?q=80&w=400"
-            
-            for key, url in EXERCISE_IMAGES.items():
+            exercise['image_url'] = None  # fallback ריק
+
+            for key, filename in EXERCISE_IMAGES.items():
                 if key.lower() in name_from_ai:
-                    exercise['image_url'] = url
-                    break 
+                    exercise['image_url'] = filename
+                    break
 
         # שמירה ל-Supabase
         try:
@@ -81,7 +86,7 @@ def recovery():
             print(f"Database save skipped or failed: {db_e}")
 
         return jsonify({
-            "success": True, 
+            "success": True,
             "data": [{"ai_generated_plan": ai_plan_json}]
         })
 
